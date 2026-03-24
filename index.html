@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Code Compiler</title>
+    <script src="https://unpkg.com/prismjs@1.29.0/components/prism-core.min.js"></script>
+    <script src="https://unpkg.com/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/prismjs@1.29.0/themes/prism-dark.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .sidebar {
+            width: 300px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .language-selector {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .editor-container {
+            flex: 1;
+            display: flex;
+            position: relative;
+        }
+
+        .editor {
+            flex: 1;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            resize: none;
+            border: none;
+            outline: none;
+            overflow-y: auto;
+        }
+
+        .output-container {
+            width: 400px;
+            background: rgba(0, 0, 0, 0.4);
+            border-left: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .output-header {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            color: white;
+            font-weight: 500;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .output {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #0d1117;
+            color: #c9d1d9;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+            line-height: 1.4;
+        }
+
+        .controls {
+            padding: 15px 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .ai-suggestions {
+            margin-top: 20px;
+        }
+
+        .suggestion-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .suggestion-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateX(5px);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #888;
+        }
+
+        .spinner {
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            color: #f85149;
+            background: rgba(248, 81, 73, 0.1);
+            border: 1px solid #f85149;
+        }
+
+        .success {
+            color: #3fb950;
+            background: rgba(63, 185, 80, 0.1);
+            border: 1px solid #3fb950;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                height: 200px;
+            }
+            .output-container {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <h3 style="color: white; margin-bottom: 20px;">🤖 AI Suggestions</h3>
+            <div class="ai-suggestions" id="aiSuggestions">
+                <div class="suggestion-item" onclick="useSuggestion('Hello World example')">
+                    🌍 Hello World
+                </div>
+                <div class="suggestion-item" onclick="useSuggestion('Fibonacci sequence')">
+                    📊 Fibonacci
+                </div>
+                <div class="suggestion-item" onclick="useSuggestion('Prime numbers')">
+                    🔢 Prime Numbers
+                </div>
+                <div class="suggestion-item" onclick="useSuggestion('Bubble sort')">
+                    🔄 Sorting Algorithm
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="header">
+                <div class="logo">AI Code Compiler</div>
+                <select class="language-selector" id="languageSelect">
+                    <option value="javascript">JavaScript</option>
+                    <option value="python">Python 3</option>
+                    <option value="cpp">C++</option>
+                    <option value="java">Java</option>
+                    <option value="go">Go</option>
+                    <option value="rust">Rust</option>
+                    <option value="php">PHP</option>
+                    <option value="ruby">Ruby</option>
+                </select>
+            </div>
+
+            <div class="editor-container">
+                <textarea 
+                    class="editor" 
+                    id="codeEditor" 
+                    placeholder="Write your code here... AI suggestions on the left!"
+                    spellcheck="false"
+                ></textarea>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-primary" onclick="runCode()">
+                    ▶️ Run Code
+                </button>
+                <button class="btn btn-secondary" onclick="clearOutput()">
+                    🗑️ Clear
+                </button>
+                <button class="btn btn-secondary" onclick="formatCode()">
+                    ✨ Format
+                </button>
+            </div>
+        </div>
+
+        <div class="output-container">
+            <div class="output-header">
+                📤 Output
+            </div>
+            <div class="output" id="output"></div>
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                Executing...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const PISTON_API_URL = 'https://emkc.org/api/v2/piston/execute';
+        const LANGUAGES = {
+            javascript: { name: 'javascript', version: '18.15.0' },
+            python: { name: 'python', version: '3.11.4' },
+            cpp: { name: 'cpp', version: '10.2.0' },
+            java: { name: 'java', version: '19.0.2' },
+            go: { name: 'go', version: '1.19.3' },
+            rust: { name: 'rust', version: '1.70.0' },
+            php: { name: 'php', version: '8.2.0' },
+            ruby: { name: 'ruby', version: '3.2.2' }
+        };
+
+        const TEMPLATES = {
+            'Hello World example': {
+                javascript: `console.log("Hello, World! 👋");
+console.log("AI Code Compiler is running! 🚀");`,
+                python: `print("Hello, World! 👋")
+print("AI Code Compiler is running! 🚀")`,
+                cpp: `#include <iostream>
+int main() {
+    std::cout << "Hello, World! 👋" << std::endl;
+    std::cout << "AI Code Compiler is running! 🚀" << std::endl;
+    return 0;
+}`,
+                java: `public class Main {
+    public static void main(String[] args) {
+        System.out.println("Hello, World! 👋");
+        System.out.println("AI Code Compiler is running! 🚀");
+    }
+}`,
+                default: `console.log("Hello, World! 👋");`
+            },
+            'Fibonacci sequence': {
+                javascript: `function fibonacci(n) {
+    if (n <= 1) return n;
+    let a = 0, b = 1;
+    for (let i = 2; i <= n; i++) {
+        let temp = a + b;
+        a = b;
+        b = temp;
+    }
+    return b;
+}
+
+console.log("Fibonacci sequence:");
+for (let i = 0; i <= 10; i++) {
+    console.log(\`F(\${i}) = \${fibonacci(i)}\`);
+}`,
+                python: `def fibonacci(n):
+    if n <= 1:
+        return n
+    a, b = 0, 1
+    for _ in range(2, n + 1):
+        a, b = b, a + b
+    return b
+
+print("Fibonacci sequence:")
+for i in range(11):
+    print(f"F({i}) = {fibonacci(i)}")`,
+                default: `// Fibonacci sequence implementation`
+            },
+            'Prime numbers': {
+                javascript: `function isPrime(n) {
+    if (n <= 1) return false;
+    if (n <= 3) return true;
+    if (n % 2 === 0 || n % 3 === 0) return false;
+    for (let i = 5; i * i <= n; i += 6) {
+        if (n % i === 0 || n % (i + 2) === 0) return false;
+    }
+    return true;
+}
+
+console.log("Prime numbers up to 50:");
+for (let i = 2; i <= 50; i++) {
+    if (isPrime(i)) {
+        process.stdout.write(i + " ");
+    }
+}`,
+                default: `// Prime number checker`
+            },
+            'Bubble sort': {
+                javascript: `function bubbleSort(arr) {
+    let n = arr.length;
+    for (let i = 0; i < n - 1; i++) {
+        for (let j = 0; j < n - i - 1; j++) {
+            if (arr[j] > arr[j + 1]) {
+                [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]];
+            }
+        }
+    }
+    return arr;
+}
+
+const numbers = [64, 34, 25, 12, 22, 11, 90];
+console.log("Original:", numbers);
+console.log("Sorted:", bubbleSort([...numbers]));`,
+                default: `// Bubble sort algorithm`
+            }
+        };
+
+        let currentLanguage = 'javascript';
+
+        const codeEditor = document.getElementById('codeEditor');
+        const languageSelect = document.getElementById('languageSelect');
+        const output = document.getElementById('output');
+        const loading = document.getElementById('loading');
+
+        // Event listeners
+        languageSelect.addEventListener('change', (e) => {
+            currentLanguage = e.target.value;
+            Prism.highlightAll();
+        });
+
+        codeEditor.addEventListener('input', () => {
+            Prism.highlightElement(codeEditor);
+        });
+
+        // Initialize with example code
+        codeEditor.value = TEMPLATES['Hello World example'][currentLanguage] || TEMPLATES['Hello World example'].default;
+
+        function useSuggestion(templateName) {
+            const template = TEMPLATES[templateName];
+            const code = typeof template === 'object' 
+                ? (template[currentLanguage] || template.default) 
+                : template;
+            codeEditor.value = code;
+            Prism.highlightElement(codeEditor);
+        }
+
+        async function runCode() {
+            const code = codeEditor.value.trim();
+            if (!code) {
+                showOutput('Please write some code first! 😊', 'error');
+                return;
+            }
+
+            loading.style.display = 'block';
+            output.className = 'output';
+            const langConfig = LANGUAGES[currentLanguage];
+
+            try {
+                const response = await fetch(PISTON_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        language: langConfig.name,
+                        version: langConfig.version,
+                        files: [{ name: 'main.' + getFileExtension(currentLanguage), content: code }],
+                        args: []
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.run?.stderr) {
+                    showOutput(result.run.stderr, 'error');
+                } else if (result.run?.stdout) {
+                    showOutput(result.run.stdout, 'success');
+                } else if (result.run?.output) {
+                    showOutput(result.run.output);
+                } else {
+                    showOutput('No output generated. Check your code! 🔍');
+                }
+            } catch (error) {
+                showOutput(`Error: ${error.message}\n\nPiston API might be unavailable.`, 'error');
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        function showOutput(text, type = '') {
+            output.textContent = text;
+            if (type === 'error') {
+                output.classList.add('error');
+            } else if (type === 'success') {
+                output.classList.add('success');
+            } else {
+                output.classList.remove('error', 'success');
+            }
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function clearOutput() {
+            output.textContent = '';
+            output.classList.remove('error', 'success');
+        }
+
+        function formatCode() {
+            const code = codeEditor.value;
+            // Simple formatting - you can enhance this with a proper formatter
+            codeEditor.value = code.split('\n').map(line => line.trim()).join('\n');
+            Prism.highlightElement(codeEditor);
+        }
+
+        function getFileExtension(language) {
+            const extensions = {
+                javascript: 'js',
+                python: 'py',
+                cpp: 'cpp',
+                java: 'java',
+                go: 'go',
+                rust: 'rs',
+                php: 'php',
+                ruby: 'rb'
+            };
+            return extensions[language] || 'txt';
+        }
+
+        // Auto-format on load
+        Prism.highlightElement(codeEditor);
+    </script>
+</body>
+</html>
